@@ -116,6 +116,14 @@ h2 span,.motto span{display:inline-block}
 .tag-in{left:12px;background:var(--mist);color:var(--ink)}
 .tag-out{right:12px;background:var(--amber);color:var(--ink)}
 
+.stage.loading::after,.cmp.loading .frame::after{content:"";position:absolute;z-index:4;left:50%;bottom:22px;width:92px;height:12px;margin-left:-46px;background:repeating-linear-gradient(90deg,var(--amber) 0 12px,transparent 12px 16px) 0 0/92px 12px no-repeat;animation:load 1s steps(6) infinite;pointer-events:none}
+.cmp .frame{position:relative}
+#craft-stage.loading::after{bottom:auto;top:22px}
+@keyframes load{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* while a clip loads, the still shows the output only */
+.stage.loading .tag-in,.stage.loading .cut{visibility:hidden}
+
 /* hotbar */
 #craft-stage{max-width:896px;margin:0 auto}
 .hotbar{position:relative;z-index:3;display:flex;justify-content:center;gap:0;width:max-content;max-width:100%;margin:-36px auto 0;padding:4px;background:var(--deep);box-shadow:0 -4px var(--teal),0 4px var(--teal),-4px 0 var(--teal),4px 0 var(--teal)}
@@ -138,7 +146,7 @@ h2 span,.motto span{display:inline-block}
 .cmp .prompt{margin:22px 0 0}
 .cmp{display:grid;grid-template-columns:repeat(3,1fr) .84fr;gap:22px 20px}
 .cmp figure{margin:0}
-.cmp canvas{width:100%;aspect-ratio:16/9;background:#0a2129}
+.cmp canvas{width:100%;aspect-ratio:16/9;background:#0a2129 center/cover no-repeat}
 .cmp .c-ours{grid-column:1/4;grid-row:1/5}
 .cmp .c-ours .frame{--c:var(--amber)}
 .cmp .c-src .frame{--c:var(--mist)}

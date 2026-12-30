@@ -31,13 +31,13 @@ class Stage {
     this.box = box; this.v = mkVideo(); this.on = false; this.paused = still; this.fresh = false; this.anim = 0; this.src = null; this.want = null; stages.push(this);
     const mark = () => { this.fresh = true; if (this.v.requestVideoFrameCallback) this.v.requestVideoFrameCallback(mark); };
     this.rvfc = !!this.v.requestVideoFrameCallback; if (this.rvfc) this.v.requestVideoFrameCallback(mark);
-    this.v.addEventListener('loadeddata', () => { this.fresh = true; this.first = true; this.sync(); });
+    this.v.addEventListener('loadeddata', () => { this.fresh = true; this.first = true; this.box.classList.remove('loading'); this.sync(); });
     if (btn) { this.btn = btn; this.label(); btn.addEventListener('click', e => { e.stopPropagation(); this.paused = !this.paused; this.label(); this.sync(); }); }
     new IntersectionObserver(es => { this.on = es[es.length - 1].isIntersecting; if (this.on && this.want) { this.load(this.want); this.want = null; } this.sync(); }, { rootMargin: '200px' }).observe(box);
   }
   label() { this.btn.classList.toggle('off', this.paused); this.btn.setAttribute('aria-label', this.paused ? 'Play video' : 'Pause video'); }
   set(src) { if (this.on) this.load(src); else this.want = src; }
-  load(src) { if (src === this.src) return; this.src = src; this.ready = false; this.v.src = src; this.v.load(); }
+  load(src) { if (src === this.src) return; this.src = src; this.ready = false; this.box.classList.add('loading'); if (this.clear) this.clear(); this.v.src = src; this.v.load(); }
   sync() { if (this.on && !this.paused && !document.hidden) { const p = this.v.play(); if (p) p.catch(() => {}); } else this.v.pause(); }
   live() { return this.on && this.v.readyState >= 2 && (this.first || this.anim > 0 || (this.rvfc ? this.fresh : !this.v.paused)); }
   tick(dt) { if (!this.live()) return; this.draw(dt); this.fresh = false; this.first = false; this.ready = true; }
@@ -161,7 +161,7 @@ const DEMO = [
 { const box = $('#demo-stage'), cv = $('canvas', box), cut = $('.cut', box), rg = $('input', box), s = new GL(box, cv, { btn: $('.pause', box), cell: 12 }); let sweep = 0, touched = false, drag = false;
   const put = x => { s.slide = clamp(x); s.first = true; rg.value = Math.round(s.slide * 100); const b = box.getBoundingClientRect(), c = cv.getBoundingClientRect(); cut.style.left = (c.left - b.left + s.slide * c.width) + 'px'; };
   const shape = w43 => { cv.style.aspectRatio = w43 ? '4/3' : '7/4'; s.size(); put(s.slide < 0 ? .5 : s.slide); };
-  const clip = it => { quote($('#demo-prompt'), it[2]); box.style.backgroundImage = `url(img/p-${it[0]}.jpg)`; cv.style.opacity = 0; shape(it[3]); s.set(`media/demo-${it[0]}.mp4`); if (!touched && !still) { sweep = .0001; s.anim = 1; } };
+  const clip = it => { quote($('#demo-prompt'), it[2]); box.style.backgroundImage = `url(img/p-${it[0]}.jpg), url(img/t-${it[0]}.jpg)`; cv.style.opacity = 0; shape(it[3]); s.set(`media/demo-${it[0]}.mp4`); if (!touched && !still) { sweep = .0001; s.anim = 1; } };
   s.v.addEventListener('loadeddata', () => { cv.style.opacity = 1; });
   s.onstep = dt => { if (sweep > 0) { sweep += dt; const k = sweep; put(k < .5 ? .5 : k < 2.6 ? .5 + .34 * Math.sin((k - .5) / 2.1 * Math.PI * 2) : .5); if (k >= 2.6) { sweep = 0; s.anim = 0; } } };
   const move = e => { const c = cv.getBoundingClientRect(); put((e.clientX - c.left) / c.width); };
@@ -172,6 +172,7 @@ const DEMO = [
 /* ---------- plain canvases that show regions of one video ---------- */
 class Panels extends Stage {
   constructor(box, list) { super(box, null); this.list = list; list.forEach(p => { p.x = p.c.getContext('2d'); }); new ResizeObserver(() => { this.first = true; }).observe(box); }
+  clear() { for (const { c, x } of this.list) x.clearRect(0, 0, c.width, c.height); }
   draw(dt) { const v = this.v, W = v.videoWidth, H = v.videoHeight, d = Math.min(devicePixelRatio || 1, 2); for (const { c, x, r } of this.list) { const w = Math.min(Math.round(c.clientWidth * d), Math.round(r[2] * W)), h = Math.round(w * r[3] * H / (r[2] * W)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } x.drawImage(v, r[0] * W, r[1] * H, r[2] * W, r[3] * H, 0, 0, w, h); } if (this.onstep) this.onstep(dt); }
 }
 
@@ -185,7 +186,7 @@ const CMP = [
   { name: 'Robot cook', id: 'robot', ours: 'pan and ladle in hand', bad: ['pan not in hand', 'motion changed', 'one hand unchanged, no ladle'], p: 'Put an ornate cast-iron pan of simmering broth and meat in my left hand and a brass ladle in my right. Turn my hands into copper-plated robotic limbs, change the counter to riveted verdigris copper, and add exposed pipes and gauges to the kitchen.' }];
 { const g = $('#cmp-grid'), T = 1 / 3, defs = [['EgoCraft-4step', 'c-ours', [0, 0, 2 * T, 2 * T]], ['Input', 'c-src', [2 * T, 0, T, T]], ['HappyHorse 1.0', 'bad', [2 * T, T, T, T]], ['FLUX Video Edit', 'bad', [0, 2 * T, T, T]], ['Kling 3.0 Omni', 'bad', [T, 2 * T, T, T]]];
   const list = defs.map(([n, k, r]) => { const c = el('canvas', { width: 640, height: 360 }), note = el('span'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', n); g.append(el('figure', { className: k }, el('div', { className: 'frame' }, c), el('figcaption', {}, el('b', { textContent: n }), note))); return { c, r, note }; }); const say = el('p', { className: 'prompt', id: 'cmp-prompt' }); say.setAttribute('aria-live', 'polite'); const more = el('p', { className: 'aside' }, 'These cases are selected. Success rates over all 400 edits are in ', el('a', { href: '#results', textContent: 'Results' }), '.'); $('.c-ours', g).append(say, more);
-  const s = new Panels(g, list); group($('#cmp-tabs'), CMP, tab, it => { quote(say, it.p); [it.ours, '', ...it.bad].forEach((t, i) => { list[i].note.textContent = t; }); s.set(`media/cmp-${it.id}.mp4`); })(0); }
+  const s = new Panels(g, list); group($('#cmp-tabs'), CMP, tab, it => { quote(say, it.p); [it.ours, '', ...it.bad].forEach((t, i) => { list[i].note.textContent = t; }); list[0].c.style.backgroundImage = `url(img/t-${it.id}.jpg)`; s.set(`media/cmp-${it.id}.mp4`); })(0); }
 
 /* ---------- streaming ---------- */
 { const box = $('#stream'), ch = $('#chunks'), cs = Array.from({ length: 8 }, () => el('i')), li = $$('#ledger li'); ch.append(...cs);
