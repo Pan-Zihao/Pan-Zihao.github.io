@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EgoCraft: Streaming Planning and Editing Egocentric Worlds at Your Fingertips</title>
+<meta name="description" content="EgoCraft edits first-person video from one sentence: add, remove or replace what your hands hold, or rebuild the world around them, while every hand movement stays as you made it.">
+<meta name="theme-color" content="#06191f">
+<link rel="canonical" href="https://pan-zihao.github.io/egocraft/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="EgoCraft: Streaming Planning and Editing Egocentric Worlds at Your Fingertips">
+<meta property="og:description" content="One video of your hands, one sentence, a new world.">
+<meta property="og:url" content="https://pan-zihao.github.io/egocraft/">
+<meta property="og:image" content="https://pan-zihao.github.io/egocraft/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="preload" href="fonts/jersey-25-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#film">Skip to content</a>
+
+<nav class="bar" aria-label="Sections">
+  <a class="bar-home" href="#cover" aria-label="EgoCraft, back to top"><img src="img/icon.png" alt="" width="32" height="32"></a>
+  <a href="#film">Film</a>
+  <a href="#craft">Try it</a>
+  <a href="#demos">Demos</a>
+  <a href="#compare">Compare</a>
+  <a href="#method">Method</a>
+  <a href="#results">Results</a>
+  <a href="#cite">Cite</a>
+</nav>
+
+<header id="cover" class="cover">
+  <canvas class="cover-wall" id="wall" aria-hidden="true"></canvas>
+  <div class="cover-in">
+    <img class="logo" src="img/logo.png" alt="EgoCraft" width="1200" height="239">
+    <h1>Streaming Planning and Editing <em>Egocentric Worlds</em> at Your Fingertips</h1>
+    <p class="authors" translate="no">
+      <span><a href="https://pan-zihao.github.io/">Zihao Pan</a><sup>1,2,3</sup></span>
+      <span>Taihang Hu<sup>2</sup></span>
+      <span><a href="https://chengshiest.github.io/">Cheng Shi</a><sup>3</sup></span>
+      <span>Zikang Wang<sup>4</sup></span>
+      <span>Wei Li<sup>2</sup></span>
+      <span>Bo Zheng<sup>2</sup></span>
+      <span><a href="https://sibeiyang.github.io/">Sibei Yang</a><sup>1,†</sup></span>
+      <span>Mengting Chen<sup>2,‡</sup></span>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>Sun Yat-sen University</span>
+      <span><sup>2</sup>Alibaba Group</span>
+      <span><sup>3</sup>The University of Hong Kong</span>
+      <span><sup>4</sup>Shanghai Jiao Tong University</span>
+    </p>
+    <p class="affil notes"><span><sup>†</sup>Corresponding author</span> <span><sup>‡</sup>Project leader</span></p>
+    <div class="links">
+      <a class="btn hot" href="#film">Watch the film</a>
+      <span class="btn off">arXiv <small>coming soon</small></span>
+      <span class="btn off">Code <small>coming soon</small></span>
+    </div>
+  </div>
+  <p class="cover-hint"><span class="fine">Move your cursor over the wall to uncover the real footage.</span><span class="coarse">Touch the wall to uncover the real footage.</span></p>
+  <button class="pause" type="button" data-for="wall" aria-label="Pause background video"></button>
+</header>
+
+<main>
+<section id="film" class="dark">
+  <div class="wrap">
+    <h2><span>One video of your hands.</span> <span>One sentence.</span> <em>Any world.</em></h2>
+    <p class="lead">EgoCraft edits first-person video. It adds, removes or replaces what your hands are holding, or rebuilds the whole room around them, and leaves every hand movement as you made it.</p>
+    <div class="film frame">
+      <video id="movie" playsinline preload="none" poster="img/film.jpg" src="media/egocraft-film.mp4"></video>
+      <button class="film-play" type="button" id="play"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M2 0h1v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-1z"/></svg>Play the film <small>3:59, with sound</small></button>
+    </div>
+  </div>
+</section>
+
+<section id="craft" class="light">
+  <div class="wrap">
+    <h2>Two empty hands. <em>What should they hold?</em></h2>
+    <p class="lead">Pick an item. The hands keep the same motion while the object, or the whole room, is swapped.</p>
+    <div class="tabs" role="group" aria-label="Recording" id="craft-tabs"></div>
+    <div class="stage frame" id="craft-stage"><canvas aria-label="Hands performing the same motion in the selected scene" role="img"></canvas><button class="pause" type="button" aria-label="Pause video"></button></div>
+    <div class="hotbar" role="group" aria-label="Item to place" id="craft-bar"></div>
+    <p class="prompt" id="craft-prompt" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="demos" class="dark">
+  <div class="wrap wide">
+    <h2>Explore <em>edited worlds</em></h2>
+    <p class="lead">Drag across the picture: your input on the left, EgoCraft on the right.</p>
+    <div class="tabs" role="group" aria-label="Edit type" id="demo-tabs"></div>
+    <div class="demo">
+      <div class="thumbs" id="demo-thumbs" role="group" aria-label="Clip"></div>
+      <div class="demo-main">
+        <div class="stage frame slide" id="demo-stage">
+          <canvas aria-hidden="true"></canvas>
+          <i class="cut" aria-hidden="true"></i>
+          <span class="tag tag-in">Input</span><span class="tag tag-out">EgoCraft-4step</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Divider between input and EgoCraft output">
+          <button class="pause" type="button" aria-label="Pause video"></button>
+        </div>
+        <p class="prompt" id="demo-prompt" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare" class="dark tight">
+  <div class="wrap wide">
+    <h2>Same video, <em>same instruction</em></h2>
+    <p class="lead">EgoCraft next to three commercial video editors.</p>
+    <div class="tabs" role="group" aria-label="Comparison case" id="cmp-tabs"></div>
+    <div class="cmp" id="cmp-grid"></div>
+  </div>
+</section>
+
+<section id="method" class="light">
+  <div class="wrap">
+    <h2>Plan the world, <em>then render it</em></h2>
+
+    <article class="row">
+      <div class="row-t">
+        <h3>Decide what should happen</h3>
+        <p>A vision-language model reads who holds what and turns your sentence into a small program. A deterministic executor then works out what follows: what leaves together with a removed object, and which grip a new object inherits.</p>
+        <p>The World Planner needs no training. On the same backbone, planning alone raises the success rate from <b>38.4%</b> to <b>48.9%</b>.</p>
+      </div>
+      <div class="plan" aria-label="Example World Plan">
+        <p class="plan-say">“Add a clump of brown clay kneaded between my hands over the blue bowl. Put bright yellow rubber dishwashing gloves on my hands and forearms, and replace the floor with warm terracotta tiles.”</p>
+        <ul class="plan-ops"><li><code>add</code> clay</li><li><code>restyle</code> hands</li><li><code>restyle</code> floor</li></ul>
+        <div class="plan-out">
+          <div><h4>Change</h4><p>clay kneaded in hands<br>yellow rubber gloves<br>terracotta floor</p></div>
+          <div><h4>Keep</h4><p>blue bowl<br>hand motion<br>camera motion</p></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="row">
+      <div class="row-t">
+        <h3>Keep the hands in lockstep</h3>
+        <p>Each source frame shares its position in time with the matching output frame. At every moment the renderer can look up exactly where your hands are.</p>
+        <p>The renderer is a LoRA on a frozen 33B video model, MiniMax-H3. A distilled version needs 4 sampling steps instead of 50 and runs <b>12.3× faster</b>.</p>
+      </div>
+      <figure class="strips">
+        <img src="img/strip-src.jpg" width="1320" height="192" alt="Five frames of the input: bare hands over a blue bowl" loading="lazy">
+        <div class="links5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <img src="img/strip-ours.jpg" width="1320" height="192" alt="The same five moments after editing: yellow gloves kneading clay over terracotta tiles" loading="lazy">
+        <figcaption>Input above, EgoCraft-4step below, at the same moments.</figcaption>
+      </figure>
+    </article>
+
+    <article class="row row-wide">
+      <div class="row-t">
+        <h3>Stream it, chunk by chunk</h3>
+        <p>EgoCraft-Stream renders while the video is still arriving. An append-only ledger records the state of every object, so a later plan cannot contradict an earlier one.</p>
+        <p>Without the ledger, plans contradicted themselves on <b>392 of 400</b> clips. With it, on <b>none</b>.</p>
+        <p>On one 8-GPU node, a 0.71 s chunk of 4:3 video renders in <b>0.68 s</b>. This is rendering throughput; the paper reports display latency separately.</p>
+      </div>
+      <div class="stream" id="stream">
+        <div class="stream-v">
+          <figure><div class="frame"><canvas data-r="0,0,1,.5"></canvas></div><figcaption>Input</figcaption></figure>
+          <figure><div class="frame hot"><canvas data-r="0,.5,1,.5"></canvas></div><figcaption>EgoCraft-Stream</figcaption></figure>
+        </div>
+        <div class="chunks" id="chunks" aria-hidden="true"></div>
+        <ol class="ledger" id="ledger" aria-label="Ledger, illustration">
+          <li><b>cart</b>in both hands</li><li><b>gloves</b>white, cartoon</li><li><b>aisle</b>cel-shaded</li><li><b>cart</b>still held</li>
+        </ol>
+        <p class="aside">The ledger entries are an illustration. Input and output are aligned in time for viewing.</p>
+      </div>
+    </article>
+
+    <figure class="over">
+      <a href="img/overview.jpg" aria-label="Open the method overview at full size"><img src="img/overview.jpg" alt="Method overview: the World Planner turns the instruction into a World Plan, the frame-aligned renderer executes it, and EgoCraft-Stream runs both chunk by chunk." loading="lazy"></a>
+      <figcaption>Method overview, from the paper.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="results" class="dark">
+  <div class="wrap">
+    <h2>69.3% of edits succeed. <em>The best commercial editor reaches 50.8%.</em></h2>
+    <p class="lead">EgoCraft-Bench has 400 edits. An edit succeeds only if it happened, its consequences make sense, the hands and background were kept, and the result looks real.</p>
+    <div class="tabs" role="group" aria-label="Task" id="res-tabs"></div>
+    <div class="chart" id="chart" role="img" aria-label="Success rate per method. All values are in the table below."></div>
+    <ul class="legend"><li class="k-ours">EgoCraft</li><li class="k-com">Commercial</li><li class="k-open">Open source</li></ul>
+    <details class="table">
+      <summary>All numbers</summary>
+      <div class="scroll"><table id="table"></table></div>
+      <p class="aside">Success rates in %. Overall is the World-Consistent Success Rate (WSR), weighted over the four tasks. Combo adds an object and replaces the surroundings.</p>
+    </details>
+  </div>
+</section>
+
+<section id="cite" class="outro">
+  <div class="wrap">
+    <p class="motto"><span>Your eyes.</span> <span>Your hands.</span> <em>Any world.</em></p>
+    <h2 class="small">Cite EgoCraft</h2>
+    <div class="bib"><pre id="bib">@misc{pan2026egocraft,
+  title  = {EgoCraft: Streaming Planning and Editing Egocentric Worlds at Your Fingertips},
+  author = {Pan, Zihao and Hu, Taihang and Shi, Cheng and Wang, Zikang and Li, Wei and
+            Zheng, Bo and Yang, Sibei and Chen, Mengting},
+  year   = {2026},
+  url    = {https://pan-zihao.github.io/egocraft/}
+}</pre><button class="btn" type="button" id="copy">Copy BibTeX</button></div>
+  </div>
+</section>
+</main>
+
+<footer><a href="https://pan-zihao.github.io/">Zihao Pan</a><a href="#cover">Back to top</a></footer>
+<script src="app.js" defer></script>
+</body>
+</html>
