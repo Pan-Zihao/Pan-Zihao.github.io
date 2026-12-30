@@ -1,0 +1,245 @@
+WEBVTT
+
+1
+00:00:01.600 --> 00:00:03.049
+This is pure noise.
+
+2
+00:00:03.749 --> 00:00:05.614
+And this is one step later.
+
+3
+00:00:06.714 --> 00:00:08.205
+No iterative denoising.
+
+4
+00:00:08.205 --> 00:00:11.256
+Just a single pass through a single network.
+
+5
+00:00:12.500 --> 00:00:17.092
+Diffusion models take the long way, one denoising step at a time.
+
+6
+00:00:17.142 --> 00:00:20.278
+Their path is written in advance, by a noise schedule.
+
+7
+00:00:20.778 --> 00:00:23.333
+One-step generators have no schedule.
+
+8
+00:00:24.483 --> 00:00:27.120
+They have to find their own way from noise to data,
+
+9
+00:00:27.120 --> 00:00:31.574
+and training them to do it has often taken thousands of GPU hours.
+
+10
+00:00:34.100 --> 00:00:35.572
+Waypoint Models.
+
+11
+00:00:35.872 --> 00:00:39.355
+Training one-step generation is easier than you think.
+
+12
+00:00:41.200 --> 00:00:42.707
+So where is the path?
+
+13
+00:00:42.907 --> 00:00:44.727
+It is inside the network.
+
+14
+00:00:45.227 --> 00:00:49.033
+Send in a cloud of noise. Every dot will become an image.
+
+15
+00:00:49.433 --> 00:00:52.506
+Layer by layer, the cloud is pulled into shape,
+
+16
+00:00:53.306 --> 00:00:56.506
+until it settles onto a thin, curved surface.
+
+17
+00:00:57.606 --> 00:01:00.058
+Off this surface, there is only noise.
+
+18
+00:01:00.058 --> 00:01:02.259
+On it, every point is an image.
+
+19
+00:01:04.759 --> 00:01:08.820
+That is the path. Not steps in time, but layers in depth.
+
+20
+00:01:09.900 --> 00:01:13.102
+Train from scratch, and there is hardly any path.
+
+21
+00:01:13.102 --> 00:01:16.504
+The network stays lost until its last few layers.
+
+22
+00:01:17.104 --> 00:01:19.100
+There is a known trick. First,
+
+23
+00:01:19.100 --> 00:01:22.093
+teach the network to restore noisy images.
+
+24
+00:01:22.793 --> 00:01:25.993
+One-step training then becomes easier. But why?
+
+25
+00:01:26.593 --> 00:01:28.932
+Look inside, and a path has appeared:
+
+26
+00:01:28.932 --> 00:01:31.851
+first what the image is, then how it looks.
+
+27
+00:01:32.651 --> 00:01:36.559
+With a path in place, training can focus on the final images.
+
+28
+00:01:37.159 --> 00:01:41.545
+But no one asked for it. It is a by-product: late, and faint.
+
+29
+00:01:42.145 --> 00:01:44.941
+So what if we set the path on purpose?
+
+30
+00:01:47.100 --> 00:01:49.045
+That is what waypoints do.
+
+31
+00:01:49.345 --> 00:01:52.773
+Halfway through, it must already know what the image is.
+
+32
+00:01:52.773 --> 00:01:55.483
+A frozen vision encoder gives the answer.
+
+33
+00:01:56.083 --> 00:01:59.922
+Later, a second waypoint asks for finer detail.
+
+34
+00:02:00.422 --> 00:02:03.136
+Each answer then guides the layers that follow.
+
+35
+00:02:03.436 --> 00:02:06.417
+And after pre-training, the encoder is gone.
+
+36
+00:02:07.500 --> 00:02:10.095
+The path forms three times faster,
+
+37
+00:02:10.095 --> 00:02:13.730
+and image quality converges 1.8 times faster.
+
+38
+00:02:15.900 --> 00:02:17.662
+What makes a good waypoint?
+
+39
+00:02:17.962 --> 00:02:20.598
+Meaning, not pixels. A blurry picture as
+
+40
+00:02:20.598 --> 00:02:23.698
+the target is worse than no waypoint at all.
+
+41
+00:02:25.698 --> 00:02:29.281
+And the order matters: first the idea, then the detail.
+
+42
+00:02:29.281 --> 00:02:32.348
+In reverse, two waypoints do worse than one.
+
+43
+00:02:35.100 --> 00:02:36.794
+What remains is the endpoint:
+
+44
+00:02:36.794 --> 00:02:39.390
+matching the distribution of real images.
+
+45
+00:02:39.590 --> 00:02:43.028
+Standard optimal transport hears the loud directions,
+
+46
+00:02:43.028 --> 00:02:44.915
+and misses the quiet ones.
+
+47
+00:02:45.215 --> 00:02:48.707
+Spectrally Equalized OT works like an equalizer.
+
+48
+00:02:48.707 --> 00:02:51.307
+It turns the quiet directions up.
+
+49
+00:02:52.207 --> 00:02:56.144
+Each idea helps on its own. Together,
+
+50
+00:02:56.144 --> 00:02:59.749
+they take FID from 1.61 to 1.19.
+
+51
+00:03:01.800 --> 00:03:03.704
+Scaled up on ImageNet,
+
+52
+00:03:03.704 --> 00:03:08.404
+Waypoint-L reaches an FID of 1.04, in a single step.
+
+53
+00:03:08.654 --> 00:03:12.322
+Training takes 341 GPU hours.
+
+54
+00:03:12.622 --> 00:03:14.777
+The smaller model needs just 98:
+
+55
+00:03:14.777 --> 00:03:16.864
+about a hundred times less than
+
+56
+00:03:16.864 --> 00:03:19.690
+earlier one-step models it outperforms.
+
+57
+00:03:21.900 --> 00:03:25.043
+And it scales to text. Still one step.
+
+58
+00:03:27.443 --> 00:03:29.738
+On GenEval, it closes most of the gap
+
+59
+00:03:29.738 --> 00:03:32.294
+to a model that takes a hundred steps.
+
+60
+00:03:34.400 --> 00:03:36.461
+Give a model the right waypoints,
+
+61
+00:03:36.461 --> 00:03:38.037
+and one step is enough.

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waypoint Models: Training One-Step Generation Is Easier Than You Think</title>
+<meta name="description" content="A one-step generator builds its path from noise to image inside the network. Waypoint Models set that path on purpose: FID 1.04 on ImageNet 256×256 in a single step, trained in 341 GPU hours.">
+<meta name="theme-color" content="#f4f8fd">
+<link rel="canonical" href="https://pan-zihao.github.io/waypoint/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pan-zihao.github.io/waypoint/">
+<meta property="og:title" content="Waypoint Models">
+<meta property="og:description" content="Training One-Step Generation Is Easier Than You Think">
+<meta property="og:image" content="https://pan-zihao.github.io/waypoint/assets/film/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 27 16 16 31 5 16Z' fill='%23E2502C'/%3E%3Cpath d='M16 1 16 31 5 16Z' fill='%23F4825F'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<header class="hero" id="top">
+  <div class="wall" id="wall" aria-hidden="true"></div>
+  <canvas class="noise" id="noise" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <div class="hero-in">
+    <h1>Waypoint Models</h1>
+    <p class="sub">Training One-Step Generation Is Easier Than You Think</p>
+    <p class="authors" translate="no">
+      <span><a href="https://pan-zihao.github.io/">Zihao Pan</a><sup>1,2,3</sup></span>
+      <span>Mengting Chen<sup>2,†</sup></span>
+      <span><a href="https://chengshiest.github.io/">Cheng Shi</a><sup>3</sup></span>
+      <span>Zikang Wang<sup>4</sup></span>
+      <span>Zhengrong Yue<sup>4</sup></span>
+      <span>Wei Li<sup>2</sup></span>
+      <span><a href="https://sibeiyang.github.io/">Sibei Yang</a><sup>1,*</sup></span>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>Sun Yat-sen University</span> <span><sup>2</sup>Alibaba Group</span>
+      <span><sup>3</sup>The University of Hong Kong</span> <span><sup>4</sup>Shanghai Jiao Tong University</span><br>
+      <span><sup>†</sup>Project leader</span> <span><sup>*</sup>Corresponding author</span>
+    </p>
+    <p class="links">
+      <a class="btn primary" href="#film">Watch the film</a>
+      <span class="btn off">arXiv (coming soon)</span>
+      <a class="btn" href="#cite">BibTeX</a>
+    </p>
+  </div>
+  <button class="replay" id="replay" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M6 2v4h4"/></svg>From noise again, in one step</button>
+</header>
+
+<nav class="pill" aria-label="Sections">
+  <a href="#film">Film</a><a href="#path">Path</a><a href="#method">Method</a><a href="#results">Results</a><a href="#samples">Samples</a>
+</nav>
+
+<main>
+<section id="film" class="wrap">
+  <h2 class="lead">One step is enough, <em>once the path is set.</em></h2>
+  <div class="film"><video id="video" controls playsinline preload="metadata" poster="assets/film/poster.jpg">
+    <source src="assets/film/waypoint_models.mp4" type="video/mp4">
+    <track kind="captions" srclang="en" label="English" src="assets/film/waypoint_models.vtt" default>
+  </video></div>
+  <div class="chapters" id="chapters" role="group" aria-label="Film chapters"></div>
+</section>
+
+<section id="path" class="wrap">
+  <h2>The path runs through depth, <em>not time.</em></h2>
+  <p class="text">Diffusion models follow a path that a noise schedule wrote in advance. A one-step generator has no schedule, so its path from noise to images has to form inside the network, one layer after another. Send a cloud of noise through and watch.</p>
+  <div class="stage" id="stage">
+    <div class="tabs" role="group" aria-label="How the network was trained" id="modes">
+      <button type="button" data-m="0">From scratch</button><button type="button" data-m="1">Reconstruction pre-training</button><button type="button" data-m="2">With waypoints</button>
+    </div>
+    <div class="view"><canvas id="gl"></canvas><canvas id="hud" role="img" aria-label="A cloud of noise passes through the 16 layers of the network and is shaped into the distribution of images."></canvas></div>
+    <div class="deck">
+      <canvas id="peek" width="192" height="192" role="img" aria-label="An example picture as it looks at the selected layer"></canvas>
+      <div class="read"><strong id="where">Layer 8 of 16</strong><span id="state"></span></div>
+      <div class="drive">
+        <button type="button" id="play" aria-label="Pause"></button>
+        <input type="range" id="depth" min="0" max="17" step="0.01" value="8" aria-label="Depth in the network">
+      </div>
+    </div>
+    <p class="say" id="say" aria-live="polite"></p>
+  </div>
+  <p class="fine">How far the cloud has gathered follows the similarity we measured at each layer. The shapes and pictures are illustrations. Drag the scene to look around.</p>
+</section>
+
+<section id="method" class="wrap">
+  <h2>So we set the path <em>on purpose.</em></h2>
+  <p class="text">Learning to restore noisy images leaves a path in the network, but only as a by-product: it comes late and it is faint. Waypoints ask for it directly, during pre-training.</p>
+  <figure class="loop"><video id="loop" muted loop playsinline preload="none" poster="assets/film/waypoints.jpg" aria-label="Two waypoints are placed in the network. A frozen vision encoder tells the first what the image is and the second its finer detail."><source src="assets/film/waypoints.mp4" type="video/mp4"></video></figure>
+  <ol class="steps">
+    <li><b>Halfway: what it is</b>The network predicts what a frozen vision encoder understands about the image at its deepest layer.</li>
+    <li><b>Three quarters: finer detail</b>A second waypoint predicts a shallower layer, which holds more of the detail.</li>
+    <li><b>Then: guidance</b>Each prediction guides all the layers after it. Once pre-training ends, the encoder is gone.</li>
+  </ol>
+  <div class="big2">
+    <p><b>3×</b>faster to form the path</p>
+    <p><b>1.8×</b>faster to reach the same image quality</p>
+  </div>
+
+  <h3>What makes a good waypoint?</h3>
+  <div class="ab">
+    <div class="abl"><h4>Meaning, not pixels</h4><p>Low-resolution copies of the image as targets are worse than no waypoint at all.</p><div class="bars" data-b='[["No waypoint",1.61,""],["Low-resolution pixels",1.70,"bad"],["Meaning",1.46,"good"]]'></div></div>
+    <div class="abl"><h4>First the idea, then the detail</h4><p>In the reverse order, two waypoints do worse than one.</p><div class="bars" data-b='[["Idea only",1.46,""],["Detail, then idea",1.50,"bad"],["Idea, then detail",1.42,"good"]]'></div></div>
+  </div>
+  <p class="fine">FID on ImageNet 256×256, lower is better. Waypoint-B, 80 epochs of pre-training.</p>
+</section>
+
+<section id="seot" class="wrap">
+  <h2>Then match the endpoint, <em>evenly.</em></h2>
+  <p class="text">What remains is to match the distribution of real images. Optimal transport pulls generated samples toward real ones, but it works from a limited batch. It responds to the loud directions, where images vary a lot, and almost misses the quiet ones. Spectrally Equalized OT works like an equalizer and turns the quiet directions up.</p>
+  <div class="eq">
+    <div class="tabs" role="group" aria-label="Transport objective" id="eqtabs"><button type="button" data-e="0">Standard OT</button><button type="button" data-e="1">SE-OT</button></div>
+    <div class="eqs" id="eqs" role="img" aria-label="Measured response of standard optimal transport in five bands of principal components: 0.93, 0.69, 0.39, 0.19 and 0.12. SE-OT raises the weak bands."></div>
+    <p class="key"><span class="k1">measured OT response</span><span class="k2">spectral gain (schematic)</span></p>
+  </div>
+  <div class="abl one"><h4>Better together</h4><p>Each idea helps on its own, and the gains nearly add up.</p><div class="bars" data-b='[["Reconstruction only",1.61,""],["+ Waypoints",1.44,""],["+ SE-OT",1.41,""],["Both",1.19,"good"]]'></div></div>
+  <p class="fine">FID on ImageNet 256×256, lower is better. Waypoint-B, 80 epochs of pre-training.</p>
+</section>
+
+<section id="results" class="wrap">
+  <h2>State of the art in one step, <em>at a fraction of the cost.</em></h2>
+  <div class="nums">
+    <p><b>1.04</b>FID on ImageNet 256×256, Waypoint-L</p>
+    <p><b>341</b>H200 GPU hours to train it</p>
+    <p><b>98</b>GPU hours for Waypoint-B at FID 1.19, about 100× less than the one-step models iMF-XL/2 and Drifting</p>
+  </div>
+  <div class="plot"><div class="plot-h"><strong>One-step models on ImageNet 256×256</strong><span>FID against training cost. Lower and further left is better; circle area shows model size.</span></div><div id="scatter"></div></div>
+  <details><summary>All numbers</summary><div class="scroll"><table id="table"></table></div>
+    <p class="fine">GPU hours on H200. For our models: time per step × number of steps. Epochs of Priming and Waypoint Models: pre-training + distribution matching.</p></details>
+
+  <h3>It scales to text</h3>
+  <p class="text">On 512×512 text-to-image generation with the MiniT2I-B/16 backbone, still in one step, Waypoint Models close most of the gap to a model that takes 100 steps.</p>
+  <div class="ab">
+    <div class="abl"><h4>GenEval</h4><div class="bars" data-max="1" data-b='[["MeanFlow, 1 step",0.55,""],["Priming, 1 step",0.74,""],["Waypoint, 1 step",0.81,"good"],["Flow matching, 100 steps",0.84,"ref"]]'></div></div>
+    <div class="abl"><h4>DPG-Bench</h4><div class="bars" data-max="100" data-b='[["MeanFlow, 1 step",76.5,""],["Priming, 1 step",81.3,""],["Waypoint, 1 step",81.9,"good"],["Flow matching, 100 steps",83.3,"ref"]]'></div></div>
+  </div>
+  <p class="fine">Higher is better.</p>
+</section>
+
+<section id="samples" class="wrap wide">
+  <h2>One step, <em>every image.</em></h2>
+  <div class="tabs center" role="group" aria-label="Samples" id="gtabs"><button type="button" data-g="t">Text to image</button><button type="button" data-g="i">ImageNet</button></div>
+  <div id="g-t"><p class="text small">512×512, one network evaluation, no guidance. One sample per prompt, selected among several noise seeds. Select a picture to read its prompt.</p><div class="grid" id="grid"></div></div>
+  <div id="g-i" hidden><p class="text small">Waypoint-L, 256×256, one network evaluation, no guidance. Uncurated: the first 24 seeds of 12 randomly drawn classes.</p><div class="classes" id="classes" role="group" aria-label="ImageNet class"></div><img id="sheet" width="2048" height="768" alt=""></div>
+</section>
+</main>
+
+<section class="outro" id="cite">
+  <h2>Give a model the right waypoints, <em>and one step is enough.</em></h2>
+  <div class="bib"><button type="button" id="copy">Copy BibTeX</button><pre id="bib" translate="no">@misc{pan2026waypoint,
+  title  = {Waypoint Models: Training One-Step Generation
+            Is Easier Than You Think},
+  author = {Pan, Zihao and Chen, Mengting and Shi, Cheng and
+            Wang, Zikang and Yue, Zhengrong and Li, Wei and
+            Yang, Sibei},
+  year   = {2026},
+  url    = {https://pan-zihao.github.io/waypoint/}
+}</pre></div>
+</section>
+<footer><a href="https://pan-zihao.github.io/">Zihao Pan</a><a href="#top">Back to top</a></footer>
+
+<dialog id="box"><button type="button" id="prev" aria-label="Previous picture">‹</button><figure><img id="bimg" width="512" height="512" alt=""><figcaption id="bcap"></figcaption></figure><button type="button" id="next" aria-label="Next picture">›</button><button type="button" id="shut" aria-label="Close">×</button></dialog>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
