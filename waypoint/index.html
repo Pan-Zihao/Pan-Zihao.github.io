@@ -123,12 +123,12 @@
   <h2>State of the art in one step, <em>at a fraction of the cost.</em></h2>
   <div class="nums">
     <p><b>1.04</b>FID on ImageNet 256×256, Waypoint-L</p>
-    <p><b>341</b>H200 GPU hours to train it</p>
+    <p><b>341</b>GPU hours to train it</p>
     <p><b>98</b>GPU hours for Waypoint-B at FID 1.19, about 100× less than the one-step models iMF-XL/2 and Drifting</p>
   </div>
   <div class="plot"><div class="plot-h"><strong>One-step models on ImageNet 256×256</strong><span>FID against training cost. Lower and further left is better; circle area shows model size.</span></div><div id="scatter"></div></div>
   <details><summary>All numbers</summary><div class="scroll"><table id="table"></table></div>
-    <p class="fine">GPU hours on H200. For our models: time per step × number of steps. Epochs of Priming and Waypoint Models: pre-training + distribution matching.</p></details>
+    <p class="fine">GPU hours are measured on the same GPU type. For our models: time per step × number of steps. Epochs of Priming and Waypoint Models: pre-training + distribution matching.</p></details>
 
   <h3>It scales to text</h3>
   <p class="text">On 512×512 text-to-image generation with the MiniT2I-B/16 backbone, still in one step, Waypoint Models close most of the gap to a model that takes 100 steps.</p>
